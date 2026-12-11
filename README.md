@@ -113,14 +113,7 @@ The following functionality was tested:
 - Email notification delivery through Resend.
 
 ## Screenshots
-
-Add screenshots of:
-
-- Supabase database tables.
-- Reservation records and fulfilment.
-- Popular books API response.
-- Frontend displaying book data.
-- Successful email notification.
+https://github.com/BhumikaSingal/library-management-system-supabase/tree/main/screenshots
 
 ## What I Learned
 
