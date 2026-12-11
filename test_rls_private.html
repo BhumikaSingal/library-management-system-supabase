@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Library RLS Security Test</h2>
+<pre id="result">Testing...</pre>
+
+<script>
+const URL = 'https://gomixosthqmorirzqkap.supabase.co';
+const KEY = 'sb_publishable_4ChW9J1AuWva78XCcTpSfA_y7wVZXRO';
+
+async function test(table) {
+  const response = await fetch(
+    `${URL}/rest/v1/${table}?select=*`,
+    { headers: { apikey: KEY } }
+  );
+
+  return {
+    table,
+    status: response.status,
+    data: await response.json()
+  };
+}
+
+Promise.all([
+  test('books'),
+  test('members'),
+  test('loans')
+]).then(results => {
+  document.getElementById('result').textContent =
+    JSON.stringify(results, null, 2);
+});
+</script>
+</body>
+</html>

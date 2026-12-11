@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library Catalogue</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 1000px; margin: 32px auto; padding: 0 16px; color: #222; line-height: 1.5; }
+    h1 { margin-bottom: 6px; }
+    h2 { margin-top: 32px; }
+    .note { color: #555; font-size: 14px; }
+    .status { padding: 10px 12px; background: #f2f2f2; border-radius: 5px; margin: 12px 0; }
+    .error { color: #9b1c1c; background: #fff0f0; }
+    .success { color: #176b35; background: #effaf2; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 9px; text-align: left; vertical-align: top; }
+    th { background: #f1f1f1; }
+    tr:nth-child(even) { background: #fafafa; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Library Catalogue</h1>
+  <p class="note">Live data loaded from Supabase and the popular-books Edge Function.</p>
+
+  <h2>Full Book Catalogue</h2>
+  <div id="catalogue-status" class="status">Loading catalogue…</div>
+  <div id="catalogue"></div>
+
+  <h2>Three Most Popular Books</h2>
+  <div id="popular-status" class="status">Loading popular books…</div>
+  <div id="popular"></div>
+
+  <script>
+    // Supabase project settings
+    const SUPABASE_URL = "https://gomixosthqmorirzqkap.supabase.co";
+
+    // Paste your Supabase anon / publishable key below.
+    // Find it in Supabase: Project Settings → API Keys.
+    // Never use the service_role / secret key in this file.
+    const SUPABASE_ANON_KEY = "sb_publishable_4ChW9J1AuWva78XCcTpSfA_y7wVZXRO";
+
+    const catalogueStatus = document.getElementById("catalogue-status");
+    const popularStatus = document.getElementById("popular-status");
+    const catalogueContainer = document.getElementById("catalogue");
+    const popularContainer = document.getElementById("popular");
+
+    function showMessage(element, message, isError = false) {
+      element.textContent = message;
+      element.className = isError ? "status error" : "status success";
+    }
+
+    function renderTable(container, rows, preferredColumns) {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        container.textContent = "No records were returned.";
+        return;
+      }
+
+      // Show all fields returned by the database, not just a hard-coded subset.
+      const columns = preferredColumns
+        .filter(column => rows.some(row => Object.prototype.hasOwnProperty.call(row, column)))
+        .concat(
+          ...[...new Set(rows.flatMap(row => Object.keys(row)))]
+            .filter(column => !preferredColumns.includes(column))
+            .map(column => [column])
+        );
+
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+
+      columns.forEach(column => {
+        const th = document.createElement("th");
+        th.textContent = column.replaceAll("_", " ");
+        headerRow.appendChild(th);
+      });
+
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+        columns.forEach(column => {
+          const td = document.createElement("td");
+          const value = row[column];
+          td.textContent = value === null || value === undefined
+            ? ""
+            : typeof value === "object" ? JSON.stringify(value) : String(value);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      container.replaceChildren(table);
+    }
+
+    async function loadCatalogue() {
+      if (SUPABASE_ANON_KEY.includes("PASTE_YOUR_")) {
+        throw new Error("Add your Supabase anon / publishable key in index.html, then reopen the file.");
+      }
+
+      const url = `${SUPABASE_URL}/rest/v1/books?select=*&order=title.asc`;
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        throw new Error(`Supabase catalogue request failed (${response.status}): ${details}`);
+      }
+
+      const books = await response.json();
+      renderTable(catalogueContainer, books, ["title", "author", "rating"]);
+      showMessage(catalogueStatus, `Loaded ${books.length} book(s) directly from Supabase.`);
+    }
+
+    async function loadPopularBooks() {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/popular-books`, {
+        method: "GET",
+        headers: {
+          // The anon key is a public project key, not the service_role key.
+          "apikey": SUPABASE_ANON_KEY
+        }
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        throw new Error(`Popular-books function failed (${response.status}): ${details}`);
+      }
+
+      const books = await response.json();
+      renderTable(popularContainer, books, ["title", "author", "borrow_count"]);
+      showMessage(popularStatus, `Loaded ${books.length} popular book(s) from the Edge Function.`);
+    }
+
+    async function start() {
+      // Load independently so one failed request does not hide the other section.
+      try {
+        await loadCatalogue();
+      } catch (error) {
+        showMessage(catalogueStatus, error.message, true);
+      }
+
+      try {
+        await loadPopularBooks();
+      } catch (error) {
+        showMessage(popularStatus, error.message, true);
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>

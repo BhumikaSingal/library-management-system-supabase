@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Library Public Books Test</h2>
+<pre id="result">Loading...</pre>
+
+<script>
+const SUPABASE_URL = 'https://gomixosthqmorirzqkap.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_4ChW9J1AuWva78XCcTpSfA_y7wVZXRO';
+
+fetch(`${SUPABASE_URL}/rest/v1/books?select=*`, {
+  headers: {
+    apikey: SUPABASE_KEY
+  }
+})
+.then(response => response.json())
+.then(data => {
+  document.getElementById('result').textContent =
+    JSON.stringify(data, null, 2);
+})
+.catch(error => {
+  document.getElementById('result').textContent = error.message;
+});
+</script>
+</body>
+</html>

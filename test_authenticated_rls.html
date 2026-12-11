@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Authenticated RLS Test</h2>
+
+<label>Asha's password:</label>
+<input type="password" id="password">
+<button onclick="runTest()">Run Test</button>
+
+<pre id="result">Waiting...</pre>
+
+<script>
+const URL = 'https://gomixosthqmorirzqkap.supabase.co';
+const KEY = 'sb_publishable_4ChW9J1AuWva78XCcTpSfA_y7wVZXRO';
+
+async function runTest() {
+  const result = document.getElementById('result');
+  result.textContent = 'Testing...';
+
+  try {
+    // Sign in as Asha
+    const login = await fetch(
+      `${URL}/auth/v1/token?grant_type=password`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          email: 'ravi@example.com',
+          password: document.getElementById('password').value
+        })
+      }
+    );
+
+    const auth = await login.json();
+
+    if (!login.ok) {
+      throw new Error(auth.message || auth.msg || 'Login failed');
+    }
+
+    const headers = {
+      apikey: KEY,
+      Authorization: `Bearer ${auth.access_token}`
+    };
+
+    // Fetch records allowed by RLS
+    const [members, loans] = await Promise.all([
+      fetch(`${URL}/rest/v1/members?select=*`, { headers }),
+      fetch(`${URL}/rest/v1/loans?select=*`, { headers })
+    ]);
+
+    result.textContent = JSON.stringify({
+      authenticated_as: auth.user.email,
+      members_status: members.status,
+      members: await members.json(),
+      loans_status: loans.status,
+      loans: await loans.json()
+    }, null, 2);
+
+  } catch (error) {
+    result.textContent = error.message;
+  }
+}
+</script>
+</body>
+</html>
+
